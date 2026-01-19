@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>皮卡丘大冒險：重製版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@^19.2.3",
+        "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+        "react/": "https://esm.sh/react@^19.2.3/"
+      }
+    }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        :root {
+            --primary-bg: #334155; 
+            --text-main: #F1F5F9;
+            --poke-red: #ef4444;
+            --poke-blue: #3b82f6;
+            --poke-yellow: #fbbf24;
+            --poke-green: #10b981;
+            --poke-dark: #1e293b;
+            --poke-panel: #262e45;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background-color: #0f172a; 
+            color: var(--text-main);
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .phone-screen {
+            width: 400px;
+            height: 711px;
+            background-color: var(--primary-bg);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            transform-origin: center center;
+            flex-shrink: 0;
+            overflow: hidden;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        ::-webkit-scrollbar { display: none; }
+
+        .habby-shadow { box-shadow: 0 4px 0px rgba(0,0,0,0.25); }
+        .habby-btn-shadow { box-shadow: 0 5px 0px rgba(0,0,0,0.3); }
+
+        @keyframes walk {
+            0%, 100% { transform: translateY(0) rotate(0); }
+            50% { transform: translateY(-8px) rotate(3deg); }
+        }
+        .capy-walking-wrapper { animation: walk 0.6s infinite ease-in-out; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .floating-wrapper { animation: float 3s infinite ease-in-out; }
+
+        @keyframes damage-pop {
+            0% { opacity: 0; transform: translateY(0) scale(0.5); }
+            20% { opacity: 1; transform: translateY(-20px) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-40px) scale(1); }
+        }
+        .damage-number {
+            animation: damage-pop 0.8s forwards;
+            position: absolute;
+            font-weight: 900;
+            pointer-events: none;
+            z-index: 50;
+            text-shadow: 2px 2px 0 #000;
+            white-space: nowrap;
+        }
+
+        /* 戰鬥動畫 Keyframes */
+        @keyframes attack-right {
+            0% { transform: translateX(0); }
+            30% { transform: translateX(-10px); } 
+            50% { transform: translateX(80px); } 
+            100% { transform: translateX(0); }
+        }
+        @keyframes attack-left {
+            0% { transform: translateX(0); }
+            30% { transform: translateX(10px); }
+            50% { transform: translateX(var(--attack-dist, -80px)); }
+            100% { transform: translateX(0); }
+        }
+        
+        @keyframes hit-shake {
+            0% { transform: translate(0, 0); filter: brightness(1); }
+            10% { transform: translate(-3px, -3px); filter: brightness(3) sepia(1) saturate(5) hue-rotate(-50deg); } 
+            25% { transform: translate(3px, 2px); }
+            40% { transform: translate(-2px, 3px); }
+            55% { transform: translate(2px, -2px); filter: brightness(1); }
+            70% { transform: translate(-1px, 1px); }
+            85% { transform: translate(1px, -1px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .animate-attack-right { animation: attack-right 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .animate-attack-left { animation: attack-left 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .animate-hit-shake { animation: hit-shake 0.4s ease-out; }
+
+        @keyframes toast-in-out {
+            0% { opacity: 0; transform: translate(-50%, -40%) scale(0.8); }
+            15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+            85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -65%) scale(0.9); }
+        }
+        .obtained-toast {
+            animation: toast-in-out 1.8s forwards;
+            pointer-events: none;
+        }
+
+        .adventure-bg {
+            background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 50%, #4ade80 50%, #22c55e 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .adventure-bg:before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.05) 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Parallax Scrolling Animations */
+        @keyframes parallax-scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .scroll-clouds { animation: parallax-scroll 40s linear infinite; }
+        .scroll-mountains { animation: parallax-scroll 20s linear infinite; }
+        .scroll-ground { animation: parallax-scroll 2s linear infinite; }
+        
+        /* 暫停動畫 Class */
+        .paused {
+            animation-play-state: paused;
+        }
+
+        /* Clouds */
+        .cloud {
+            position: absolute;
+            background: #fff;
+            border-radius: 50px;
+            opacity: 0.6;
+            filter: blur(2px);
+        }
+        .cloud::after, .cloud::before {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+        .cloud::after { width: 40px; height: 40px; top: -20px; left: 15px; }
+        .cloud::before { width: 30px; height: 30px; top: -10px; left: 40px; }
+
+        /* Mountains */
+        .mountain-container {
+            position: absolute;
+            bottom: 50%;
+            width: 100%;
+            height: 120px;
+            pointer-events: none;
+        }
+        .mountain {
+            position: absolute;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-left: 60px solid transparent;
+            border-right: 60px solid transparent;
+            border-bottom: 80px solid #94a3b8;
+            filter: drop-shadow(0 0 10px rgba(0,0,0,0.05));
+            /* 關鍵修正：確保縮放時底部貼齊基準線 */
+            transform-origin: bottom center;
+        }
+        
+        /* Stones / Ground Details */
+        .stone {
+            position: absolute;
+            background-color: #78716c; 
+            border-radius: 40% 60% 60% 40% / 40% 50% 50% 60%;
+            opacity: 0.3;
+        }
+
+        .log-item {
+            animation: fadeIn 0.2s ease-out forwards;
+            will-change: transform, opacity;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Day Change Log Style - Stabilized */
+        .log-day-change {
+            background: linear-gradient(90deg, rgba(30, 41, 59, 0) 0%, rgba(59, 130, 246, 0.15) 50%, rgba(30, 41, 59, 0) 100%);
+            border-top: 1px solid rgba(59, 130, 246, 0.3);
+            border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+            text-align: center;
+            color: #60a5fa !important;
+            padding: 8px 0;
+            margin: 6px 0;
+            font-size: 14px;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            /* Removed infinite pulse animation to stop shaking */
+            animation: fadeIn 0.5s ease-out;
+            font-style: italic;
+            letter-spacing: 0.05em;
+            /* Static subtle glow */
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.15);
+        }
+
+        @keyframes resume-pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(251, 191, 36, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+        }
+        .resume-btn-anim {
+            animation: resume-pulse 2s infinite ease-in-out;
+        }
+        
+        @keyframes chest-shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+            75% { transform: rotate(-5deg); }
+            100% { transform: rotate(0deg); }
+        }
+        .chest-anim { animation: chest-shake 0.5s infinite; }
+        
+        @keyframes popup-bounce {
+            0% { transform: translateX(-50%) scale(0.8) translateY(10px); opacity: 0; }
+            100% { transform: translateX(-50%) scale(1) translateY(0); opacity: 1; }
+        }
+        .popup-menu { animation: popup-bounce 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        @keyframes border-breathe {
+            0%, 100% { border-color: #4ade80; box-shadow: 0 0 5px rgba(74, 222, 128, 0.4); }
+            50% { border-color: #22c55e; box-shadow: 0 0 15px rgba(74, 222, 128, 0.9); }
+        }
+        .active-slot-anim {
+            animation: border-breathe 2s infinite ease-in-out;
+        }
+
+        @keyframes new-item-breathe {
+            0%, 100% { border-color: #ef4444; box-shadow: 0 0 5px rgba(239, 68, 68, 0.4); }
+            50% { border-color: #b91c1c; box-shadow: 0 0 15px rgba(220, 38, 38, 0.9); }
+        }
+        .new-item-anim { animation: new-item-breathe 1.5s infinite ease-in-out; }
+        
+        @keyframes red-flash {
+            0% { box-shadow: 0 0 0 rgba(239, 68, 68, 0); border-color: #ef4444; }
+            10% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.9); border-color: #ef4444; transform: scale(1.05); }
+            100% { box-shadow: 0 0 0 rgba(239, 68, 68, 0); border-color: inherit; transform: scale(1); }
+        }
+        .equip-highlight-red {
+            animation: red-flash 2s ease-out forwards;
+            z-index: 50 !important;
+            border-color: #ef4444 !important; /* 強制覆蓋稀有度顏色 */
+        }
+
+        .poke-panel {
+            background-color: #1e293b;
+            border-color: #334155;
+        }
+        
+        .btn-poke-red {
+            background-color: #ef4444;
+            border: 2px solid #b91c1c;
+            color: white;
+        }
+        .btn-poke-red:hover { background-color: #dc2626; }
+        
+        .btn-poke-green {
+            background-color: #10b981;
+            border: 2px solid #059669;
+            color: white;
+        }
+        .btn-poke-green:hover { background-color: #059669; }
+
+        .btn-poke-blue {
+            background-color: #3b82f6;
+            border: 2px solid #1d4ed8;
+            color: white;
+        }
+        .btn-poke-blue:hover { background-color: #2563eb; }
+        
+        .btn-poke-yellow {
+            background-color: #f59e0b;
+            border: 2px solid #b45309;
+            color: white;
+        }
+        .btn-poke-yellow:hover { background-color: #d97706; }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+</body>
+</html>
+    
